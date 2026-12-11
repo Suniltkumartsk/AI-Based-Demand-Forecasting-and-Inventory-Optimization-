@@ -466,8 +466,12 @@ tab_forecast, tab_inventory, tab_drivers, tab_diagnostics = st.tabs([
 with tab_forecast:
     st.markdown("""
     <div class="guide-box">
-        <b>📈 Forecasting View:</b> Compares <b>Actual Customer Demand</b> (blue) with the <b>AI Forecast</b> (green dashed).
-        Tight overlap indicates high predictive accuracy. Use 7-day smoothing to filter daily noise.
+        <b>📈 Forecasting View:</b> Compares <b>Actual Customer Demand</b> against the <b>AI Forecast</b>.
+        Tight overlap indicates high predictive accuracy. Use 7-day smoothing to filter daily noise.<br>
+        <b>🎨 Color Legend:</b>
+        🔵 <b>Blue (Solid + Shaded Area)</b> = Actual Customer Demand &nbsp;|&nbsp;
+        🟠 <b>Orange (Dashed Line)</b> = AI Model Forecast &nbsp;|&nbsp;
+        🔴 <b>Red Area</b> = Lost Demand (Stockouts)
     </div>
     """, unsafe_allow_html=True)
 
@@ -485,16 +489,23 @@ with tab_forecast:
     daily_melted = daily_agg.melt(id_vars=["date"], value_vars=["units_sold", "forecast_units"], var_name="Type", value_name="Units")
     daily_melted["Type"] = daily_melted["Type"].map({"units_sold": "Actual Demand", "forecast_units": "AI Forecast"})
 
-    # Demand line chart with area shading
-    area_chart = alt.Chart(daily_melted).mark_area(opacity=0.08).encode(
+    # High-contrast complementary colors for Actual Demand vs. AI Forecast
+    demand_color = "#38bdf8" if is_dark else "#0284c7"
+    forecast_color = "#fb923c" if is_dark else "#ea580c"
+    forecast_scale = alt.Scale(domain=["Actual Demand", "AI Forecast"], range=[demand_color, forecast_color])
+
+    # Area fill only for Actual Demand so overlapping areas don't muddle the colors
+    area_chart = alt.Chart(daily_agg).mark_area(opacity=0.12, color=demand_color).encode(
+        x=alt.X("date:T", title="Date"),
+        y=alt.Y("units_sold:Q", title="Demand Units")
+    )
+    line_chart = alt.Chart(daily_melted).mark_line(
+        strokeWidth=2.5,
+        point=alt.OverlayMarkDef(filled=True, size=35)
+    ).encode(
         x=alt.X("date:T", title="Date"),
         y=alt.Y("Units:Q", title="Demand Units"),
-        color=alt.Color("Type:N", scale=alt.Scale(domain=["Actual Demand", "AI Forecast"], range=["#0284c7" if not is_dark else "#38bdf8", "#10b981"]), legend=None)
-    )
-    line_chart = alt.Chart(daily_melted).mark_line(strokeWidth=2).encode(
-        x=alt.X("date:T"),
-        y=alt.Y("Units:Q"),
-        color=alt.Color("Type:N", scale=alt.Scale(domain=["Actual Demand", "AI Forecast"], range=["#0284c7" if not is_dark else "#38bdf8", "#10b981"]), legend=alt.Legend(orient="top", title=None)),
+        color=alt.Color("Type:N", scale=forecast_scale, legend=alt.Legend(orient="top", title=None)),
         strokeDash=alt.condition(alt.datum.Type == "AI Forecast", alt.value([6, 4]), alt.value([0])),
         tooltip=[alt.Tooltip("date:T", title="Date"), alt.Tooltip("Type:N", title="Series"), alt.Tooltip("Units:Q", format=",.1f", title="Units")]
     )
@@ -516,7 +527,8 @@ with tab_forecast:
     # Store performance comparison
     if selected_store == "All Stores" and has_store:
         st.markdown("---")
-        st.markdown(f'<div style="font-weight: 700; color: {text_primary}; margin-bottom: 8px;">🏬 Store Performance Comparison</div>', unsafe_allow_html=True)
+        st.markdown(f'<div style="font-weight: 700; color: {text_primary}; margin-bottom: 4px;">🏬 Store Performance Comparison</div>', unsafe_allow_html=True)
+        st.caption("🎨 Color Guide: Blue = Total Units Sold | Green = Realized Revenue (₹)")
         store_vol = filtered_preds.groupby("store_id").agg(
             total_sales=("units_sold", "sum"),
             revenue=("revenue", "sum")
@@ -543,7 +555,11 @@ with tab_inventory:
         <b>🛡️ Inventory Rules:</b><br>
         • <b>Safety Stock (SS)</b>: Minimum buffer kept to absorb unexpected spikes and shipping delays.<br>
         • <b>Reorder Point (ROP)</b>: When stock drops below this level, a new order must be placed.<br>
-        • <b>EOQ</b>: The ideal purchase batch size that minimizes combined ordering and holding costs.
+        • <b>EOQ</b>: The ideal purchase batch size that minimizes combined ordering and holding costs.<br>
+        <b>🎨 Status Colors:</b>
+        🟢 <b>Green (Healthy)</b> = Stock &gt; ROP &nbsp;|&nbsp;
+        🟡 <b>Amber (Reorder Needed)</b> = SS &lt; Stock ≤ ROP &nbsp;|&nbsp;
+        🔴 <b>Red (Critical / Stockout)</b> = Stock ≤ SS or Zero
     </div>
     """, unsafe_allow_html=True)
 
@@ -693,7 +709,10 @@ with tab_diagnostics:
         <b>📊 Diagnostic Standards:</b><br>
         • <b>WAPE</b>: Volume-weighted percentage error (supply chain gold standard).<br>
         • <b>Accuracy %</b>: <code>100% - WAPE</code>. Values above 90% indicate enterprise reliability.<br>
-        • <b>Forecast Bias</b>: Near-zero is optimal. Positive values provide a safe stockout buffer.
+        • <b>Forecast Bias</b>: Near-zero is optimal. Positive values provide a safe stockout buffer.<br>
+        <b>🎨 Bar & Table Colors:</b>
+        🟢 <b>Green</b> = Accuracy ≥ 90% (Enterprise-Grade) &nbsp;|&nbsp;
+        🟡 <b>Amber</b> = Accuracy &lt; 90% (Needs Tuning)
     </div>
     """, unsafe_allow_html=True)
 
