@@ -6,7 +6,7 @@ import math
 import os
 
 # =============================================================
-# 1. PAGE SETUP & THEME
+# 1. PAGE SETUP & THEME CONFIGURATION
 # =============================================================
 st.set_page_config(
     page_title="AI Demand Forecasting & Inventory Optimization",
@@ -15,96 +15,143 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Dark theme support for Altair charts
-try:
-    alt.theme.enable("dark")
-except AttributeError:
-    alt.themes.enable("dark")
+# Sidebar: Theme Selector
+theme_choice = st.sidebar.selectbox(
+    "🎨 Dashboard Theme",
+    ["Dark Executive (Pro)", "Light SaaS (Clean)"],
+    index=0,
+    help="Switch between Dark Glassmorphism and Clean Light SaaS layout."
+)
+is_dark = (theme_choice == "Dark Executive (Pro)")
 
-# Modern glassmorphism dark styling
-st.markdown("""
+# Set Altair Theme
+try:
+    if is_dark:
+        alt.theme.enable("dark")
+    else:
+        alt.theme.enable("default")
+except AttributeError:
+    pass
+
+# Theme-specific color variables for flawless contrast
+if is_dark:
+    bg_style = "linear-gradient(160deg, #0b1120 0%, #111827 40%, #0f172a 100%)"
+    card_bg = "rgba(30, 41, 59, 0.55)"
+    card_border = "rgba(148, 163, 184, 0.12)"
+    card_hover = "rgba(56, 189, 248, 0.35)"
+    text_primary = "#f1f5f9"
+    text_muted = "#94a3b8"
+    box_shadow = "0 8px 24px -4px rgba(0, 0, 0, 0.3)"
+    guide_bg = "rgba(15, 23, 42, 0.65)"
+    guide_border = "#38bdf8"
+    guide_text = "#94a3b8"
+    guide_bold = "#cbd5e1"
+    badge_bg = "rgba(56, 189, 248, 0.12)"
+    badge_color = "#38bdf8"
+    badge_border = "rgba(56, 189, 248, 0.25)"
+    concept_bg = "rgba(30, 41, 59, 0.5)"
+    concept_border = "rgba(148, 163, 184, 0.1)"
+else:
+    bg_style = "#f8fafc"
+    card_bg = "#ffffff"
+    card_border = "#e2e8f0"
+    card_hover = "#38bdf8"
+    text_primary = "#0f172a"
+    text_muted = "#64748b"
+    box_shadow = "0 4px 14px rgba(0, 0, 0, 0.04)"
+    guide_bg = "#eff6ff"
+    guide_border = "#2563eb"
+    guide_text = "#334155"
+    guide_bold = "#1e293b"
+    badge_bg = "rgba(2, 132, 199, 0.08)"
+    badge_color = "#0284c7"
+    badge_border = "rgba(2, 132, 199, 0.2)"
+    concept_bg = "#f1f5f9"
+    concept_border = "#e2e8f0"
+
+# Inject Custom CSS Styles
+st.markdown(f"""
 <style>
-    .stApp { background: linear-gradient(160deg, #0b1120 0%, #111827 40%, #0f172a 100%); }
-    section[data-testid="stSidebar"] {
+    .stApp {{ background: {bg_style}; }}
+    section[data-testid="stSidebar"] {{
         background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
         border-right: 1px solid #1e293b;
-    }
-    section[data-testid="stSidebar"] label, section[data-testid="stSidebar"] p { color: #cbd5e1; }
+    }}
+    section[data-testid="stSidebar"] label, section[data-testid="stSidebar"] p {{ color: #cbd5e1; }}
 
-    /* Glass Cards */
-    .glass-card {
-        background: rgba(30, 41, 59, 0.55);
-        backdrop-filter: blur(16px);
-        border: 1px solid rgba(148, 163, 184, 0.12);
+    /* KPI Cards */
+    .metric-card {{
+        background: {card_bg};
+        backdrop-filter: blur(14px);
+        border: 1px solid {card_border};
         border-radius: 16px;
         padding: 20px 22px;
-        min-height: 130px;
+        min-height: 135px;
+        box-shadow: {box_shadow};
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        transition: transform 0.2s ease, border-color 0.2s ease;
-    }
-    .glass-card:hover {
-        border-color: rgba(56, 189, 248, 0.35);
+        transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }}
+    .metric-card:hover {{
+        border-color: {card_hover};
         transform: translateY(-2px);
-    }
+    }}
 
-    /* KPI Card Elements */
-    .kpi-header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-    .kpi-icon {
+    /* Card Typography & Header */
+    .metric-header {{ display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }}
+    .metric-icon {{
         width: 38px; height: 38px; border-radius: 10px;
         display: flex; align-items: center; justify-content: center;
-        font-size: 1.1rem; flex-shrink: 0;
-    }
-    .kpi-icon.revenue  { background: rgba(74, 222, 128, 0.15); }
-    .kpi-icon.accuracy { background: rgba(56, 189, 248, 0.15); }
-    .kpi-icon.units    { background: rgba(167, 139, 250, 0.15); }
-    .kpi-icon.lost     { background: rgba(248, 113, 113, 0.15); }
-    .kpi-icon.alerts   { background: rgba(251, 191, 36, 0.15); }
+        font-size: 1.15rem; flex-shrink: 0;
+    }}
+    .metric-icon.revenue  {{ background: rgba(74, 222, 128, 0.15); }}
+    .metric-icon.accuracy {{ background: rgba(56, 189, 248, 0.15); }}
+    .metric-icon.units    {{ background: rgba(167, 139, 250, 0.15); }}
+    .metric-icon.lost     {{ background: rgba(248, 113, 113, 0.15); }}
+    .metric-icon.alerts   {{ background: rgba(251, 191, 36, 0.15); }}
 
-    .kpi-label { color: #94a3b8; font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
-    .kpi-value { color: #f1f5f9; font-size: 1.85rem; font-weight: 800; line-height: 1.1; }
-    .kpi-delta { font-size: 0.78rem; font-weight: 500; margin-top: 6px; }
+    .metric-title {{ color: {text_muted}; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }}
+    .metric-value {{ color: {text_primary}; font-size: 1.85rem; font-weight: 800; line-height: 1.1; }}
+    .metric-delta {{ font-size: 0.78rem; font-weight: 600; margin-top: 6px; }}
 
     /* Status Colors */
-    .delta-green { color: #4ade80; }
-    .delta-amber { color: #fbbf24; }
-    .delta-red   { color: #f87171; }
-    .delta-muted { color: #64748b; }
+    .delta-green {{ color: #10b981; }}
+    .delta-amber {{ color: #f59e0b; }}
+    .delta-red   {{ color: #ef4444; }}
+    .delta-muted {{ color: {text_muted}; }}
 
-    /* Tooltip & Badges */
-    .info-icon {
+    /* Badges & Tooltips */
+    .info-tooltip {{
         display: inline-flex; align-items: center; justify-content: center;
         width: 18px; height: 18px; border-radius: 50%;
-        background: rgba(148, 163, 184, 0.12); color: #94a3b8;
+        background: rgba(148, 163, 184, 0.15); color: {text_muted};
         font-size: 0.65rem; font-weight: 700; cursor: help;
-    }
-    .section-badge {
+    }}
+    .status-badge {{
         padding: 3px 10px; border-radius: 9999px; font-size: 0.72rem; font-weight: 600;
-        background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.25);
-    }
-    .guide-box {
-        background: rgba(15, 23, 42, 0.65); border-left: 3px solid #38bdf8;
+        background: {badge_bg}; color: {badge_color}; border: 1px solid {badge_border};
+    }}
+    .guide-box {{
+        background: {guide_bg}; border-left: 3px solid {guide_border};
         padding: 12px 16px; border-radius: 0 10px 10px 0; margin-bottom: 18px;
-        color: #94a3b8; font-size: 0.85rem; line-height: 1.5;
-    }
-    .guide-box b { color: #cbd5e1; }
-    .concept-card {
-        background: rgba(30, 41, 59, 0.5); border: 1px solid rgba(148, 163, 184, 0.1);
+        color: {guide_text}; font-size: 0.85rem; line-height: 1.5;
+    }}
+    .guide-box b {{ color: {guide_bold}; }}
+    .concept-box {{
+        background: {concept_bg}; border: 1px solid {concept_border};
         border-radius: 10px; padding: 14px; margin-bottom: 12px;
-    }
-    .concept-title { color: #38bdf8; font-weight: 700; font-size: 0.9rem; margin-bottom: 4px; }
-    .concept-body { color: #94a3b8; font-size: 0.82rem; line-height: 1.5; }
-    .footer-bar {
-        text-align: center; color: #475569; font-size: 0.75rem;
-        padding: 24px 0 12px 0; border-top: 1px solid rgba(148, 163, 184, 0.08); margin-top: 32px;
-    }
+    }}
+    .footer-bar {{
+        text-align: center; color: {text_muted}; font-size: 0.75rem;
+        padding: 24px 0 12px 0; border-top: 1px solid {card_border}; margin-top: 32px;
+    }}
 </style>
 """, unsafe_allow_html=True)
 
 
 # =============================================================
-# 2. HELPER FUNCTIONS (Formatting & KPI Cards)
+# 2. HELPER FUNCTIONS (Formatting & Card Rendering)
 # =============================================================
 def fmt_inr(value, full=False):
     """
@@ -125,7 +172,7 @@ def fmt_inr(value, full=False):
     return f"{sign}₹{abs_v:,.2f}"
 
 def fmt_units(value, full=False):
-    """Format volume counts into K/M or full comma separation."""
+    """Format volume counts into K/M or full comma-separated integer."""
     if full:
         return f"{int(value):,}"
     abs_v = abs(value)
@@ -136,19 +183,19 @@ def fmt_units(value, full=False):
     return f"{int(value):,}"
 
 def render_kpi(col, title, value, delta_text, delta_color, icon, category, tooltip, val_style=""):
-    """Render a clean, responsive glassmorphism KPI card in a Streamlit column."""
+    """Render a clean, responsive glassmorphic KPI card with high contrast."""
     with col:
         st.markdown(f"""
-        <div class="glass-card">
-            <div class="kpi-header">
-                <div class="kpi-icon {category}">{icon}</div>
+        <div class="metric-card">
+            <div class="metric-header">
+                <div class="metric-icon {category}">{icon}</div>
                 <div style="flex-grow: 1;">
-                    <div class="kpi-label">{title}</div>
+                    <div class="metric-title">{title}</div>
                 </div>
-                <span class="info-icon" title="{tooltip}">i</span>
+                <span class="info-tooltip" title="{tooltip}">i</span>
             </div>
-            <div class="kpi-value" {val_style}>{value}</div>
-            <div class="kpi-delta {delta_color}">{delta_text}</div>
+            <div class="metric-value" {val_style}>{value}</div>
+            <div class="metric-delta {delta_color}">{delta_text}</div>
         </div>
         """, unsafe_allow_html=True)
 
@@ -158,7 +205,7 @@ def render_kpi(col, title, value, delta_text, delta_color, icon, category, toolt
 # =============================================================
 @st.cache_data
 def load_data():
-    """Load predictions, inventory parameters, and product metadata."""
+    """Load model predictions, inventory parameters, and product metadata."""
     base_dir = os.path.dirname(os.path.abspath(__file__))
     preds_file = os.path.join(base_dir, "data", "processed", "test_predictions.csv")
     params_file = os.path.join(base_dir, "data", "processed", "inventory_parameters.csv")
@@ -336,16 +383,16 @@ sim_params["Status"] = sim_params.apply(get_status, axis=1)
 # =============================================================
 # 6. TOP HEADER & KEY METRIC CARDS (With Paisa Toggle)
 # =============================================================
-st.markdown("""
+st.markdown(f"""
 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
     <div style="display: flex; align-items: center; gap: 12px;">
         <div style="font-size: 2rem;">📦</div>
         <div>
-            <div style="color: #f1f5f9; font-size: 1.45rem; font-weight: 800;">Demand Forecasting & Inventory Optimization</div>
-            <div style="color: #64748b; font-size: 0.8rem;">AI-Powered Retail Supply Chain Intelligence</div>
+            <div style="color: {text_primary}; font-size: 1.45rem; font-weight: 800;">Demand Forecasting & Inventory Optimization</div>
+            <div style="color: {text_muted}; font-size: 0.8rem;">AI-Powered Retail Supply Chain Intelligence Control Tower</div>
         </div>
     </div>
-    <div class="section-badge">● Live Analytics</div>
+    <div class="status-badge">● Live Analytics</div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -376,7 +423,7 @@ critical_items = (sim_params["Status"].isin(["Stockout", "Critical", "Reorder Ne
 # Paisa Currency Toggle
 kpi_title_col, toggle_col = st.columns([3, 2])
 with kpi_title_col:
-    st.markdown('<div style="color: #94a3b8; font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding-top: 8px;">Executive Summary Metrics</div>', unsafe_allow_html=True)
+    st.markdown(f'<div style="color: {text_muted}; font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding-top: 8px;">Executive Summary Metrics</div>', unsafe_allow_html=True)
 with toggle_col:
     show_full_currency = st.toggle(
         "🪙 Show Full Amount with Paisa",
@@ -442,12 +489,12 @@ with tab_forecast:
     area_chart = alt.Chart(daily_melted).mark_area(opacity=0.08).encode(
         x=alt.X("date:T", title="Date"),
         y=alt.Y("Units:Q", title="Demand Units"),
-        color=alt.Color("Type:N", scale=alt.Scale(domain=["Actual Demand", "AI Forecast"], range=["#38bdf8", "#4ade80"]), legend=None)
+        color=alt.Color("Type:N", scale=alt.Scale(domain=["Actual Demand", "AI Forecast"], range=["#0284c7" if not is_dark else "#38bdf8", "#10b981"]), legend=None)
     )
     line_chart = alt.Chart(daily_melted).mark_line(strokeWidth=2).encode(
         x=alt.X("date:T"),
         y=alt.Y("Units:Q"),
-        color=alt.Color("Type:N", scale=alt.Scale(domain=["Actual Demand", "AI Forecast"], range=["#38bdf8", "#4ade80"]), legend=alt.Legend(orient="top", title=None)),
+        color=alt.Color("Type:N", scale=alt.Scale(domain=["Actual Demand", "AI Forecast"], range=["#0284c7" if not is_dark else "#38bdf8", "#10b981"]), legend=alt.Legend(orient="top", title=None)),
         strokeDash=alt.condition(alt.datum.Type == "AI Forecast", alt.value([6, 4]), alt.value([0])),
         tooltip=[alt.Tooltip("date:T", title="Date"), alt.Tooltip("Type:N", title="Series"), alt.Tooltip("Units:Q", format=",.1f", title="Units")]
     )
@@ -455,10 +502,10 @@ with tab_forecast:
 
     # Lost demand timeline
     if daily_agg["lost_demand"].sum() > 0:
-        st.markdown('<div style="margin: 16px 0 8px 0; font-weight: 700; color: #f87171;">⚠️ Stockout Impact Timeline (Lost Demand Units)</div>', unsafe_allow_html=True)
+        st.markdown(f'<div style="margin: 16px 0 8px 0; font-weight: 700; color: #ef4444;">⚠️ Stockout Impact Timeline (Lost Demand Units)</div>', unsafe_allow_html=True)
         lost_chart = alt.Chart(daily_agg).mark_area(
-            color=alt.Gradient(gradient="linear", stops=[alt.GradientStop(color="rgba(248,113,113,0.35)", offset=0), alt.GradientStop(color="rgba(248,113,113,0.02)", offset=1)], x1=0, x2=0, y1=0, y2=1),
-            line={"color": "#f87171", "strokeWidth": 1.5}
+            color=alt.Gradient(gradient="linear", stops=[alt.GradientStop(color="rgba(239,68,68,0.35)", offset=0), alt.GradientStop(color="rgba(239,68,68,0.02)", offset=1)], x1=0, x2=0, y1=0, y2=1),
+            line={"color": "#ef4444", "strokeWidth": 1.5}
         ).encode(
             x=alt.X("date:T", title="Date"),
             y=alt.Y("lost_demand:Q", title="Lost Demand"),
@@ -469,7 +516,7 @@ with tab_forecast:
     # Store performance comparison
     if selected_store == "All Stores" and has_store:
         st.markdown("---")
-        st.markdown('<div style="font-weight: 700; color: #f1f5f9; margin-bottom: 8px;">🏬 Store Performance Comparison</div>', unsafe_allow_html=True)
+        st.markdown(f'<div style="font-weight: 700; color: {text_primary}; margin-bottom: 8px;">🏬 Store Performance Comparison</div>', unsafe_allow_html=True)
         store_vol = filtered_preds.groupby("store_id").agg(
             total_sales=("units_sold", "sum"),
             revenue=("revenue", "sum")
@@ -477,12 +524,12 @@ with tab_forecast:
 
         sc1, sc2 = st.columns(2)
         with sc1:
-            st.altair_chart(alt.Chart(store_vol).mark_bar(cornerRadius=6, color="#38bdf8").encode(
+            st.altair_chart(alt.Chart(store_vol).mark_bar(cornerRadius=6, color="#0284c7" if not is_dark else "#38bdf8").encode(
                 x=alt.X("store_id:N", title="Store"), y=alt.Y("total_sales:Q", title="Units Sold"),
                 tooltip=["store_id:N", alt.Tooltip("total_sales:Q", format=",", title="Units Sold")]
             ).properties(height=240), use_container_width=True)
         with sc2:
-            st.altair_chart(alt.Chart(store_vol).mark_bar(cornerRadius=6, color="#4ade80").encode(
+            st.altair_chart(alt.Chart(store_vol).mark_bar(cornerRadius=6, color="#10b981").encode(
                 x=alt.X("store_id:N", title="Store"), y=alt.Y("revenue:Q", title="Revenue (₹)"),
                 tooltip=["store_id:N", alt.Tooltip("revenue:Q", format=",.0f", title="Revenue (₹)")]
             ).properties(height=240), use_container_width=True)
@@ -501,12 +548,12 @@ with tab_inventory:
     """, unsafe_allow_html=True)
 
     sim_text = f"Active Simulation: CSL {int(sim_service_level*100)}% (Z={z_score}) | Lead Time Buffer: {lead_time_buffer:+d} days | Order Cost: {order_cost_multiplier:.1f}x"
-    st.markdown(f'<div style="margin-bottom: 12px;"><span class="section-badge">{sim_text}</span></div>', unsafe_allow_html=True)
+    st.markdown(f'<div style="margin-bottom: 12px;"><span class="status-badge">{sim_text}</span></div>', unsafe_allow_html=True)
 
     # Status distribution charts
     status_counts = sim_params["Status"].value_counts().reset_index()
     status_counts.columns = ["Status", "Count"]
-    status_colors = alt.Scale(domain=["Healthy", "Reorder Needed", "Critical", "Stockout"], range=["#4ade80", "#fbbf24", "#f87171", "#ef4444"])
+    status_colors = alt.Scale(domain=["Healthy", "Reorder Needed", "Critical", "Stockout"], range=["#10b981", "#f59e0b", "#f87171", "#ef4444"])
 
     s1, s2 = st.columns([1, 2])
     with s1:
@@ -522,11 +569,26 @@ with tab_inventory:
             tooltip=["Status:N", "Count:Q"]
         ).properties(height=200), use_container_width=True)
 
-    # Reorder table
+    # Interactive Status Filter Pills
     st.markdown("#### 📋 Procurement & Reorder Matrix")
+    
+    status_filter_col1, status_filter_col2 = st.columns([3, 1])
+    with status_filter_col1:
+        status_filter = st.radio(
+            "Filter by Stock Health:",
+            ["All SKUs", "Needs Attention (Stockout / Critical / ROP)", "Healthy Only"],
+            horizontal=True
+        )
+
     display_cols = ["product_id", "product_name", "category", "unit_price", "inventory_on_hand", "safety_stock", "reorder_point", "economic_order_qty", "Status"]
     avail_cols = [c for c in display_cols if c in sim_params.columns]
     df_display = sim_params[avail_cols].copy()
+
+    # Apply interactive status filter
+    if status_filter == "Needs Attention (Stockout / Critical / ROP)":
+        df_display = df_display[df_display["Status"].isin(["Stockout", "Critical", "Reorder Needed"])]
+    elif status_filter == "Healthy Only":
+        df_display = df_display[df_display["Status"] == "Healthy"]
 
     df_display["Recommended Order (Units)"] = df_display.apply(
         lambda r: r["economic_order_qty"] if r["Status"] in ["Reorder Needed", "Critical", "Stockout"] else 0, axis=1
@@ -540,7 +602,7 @@ with tab_inventory:
     })
 
     def color_status(val):
-        colors = {"Healthy": "color: #4ade80;", "Reorder Needed": "color: #fbbf24;", "Critical": "color: #f87171;", "Stockout": "color: #ef4444; font-weight: 800;"}
+        colors = {"Healthy": "color: #10b981; font-weight: 600;", "Reorder Needed": "color: #f59e0b; font-weight: 600;", "Critical": "color: #ef4444; font-weight: 700;", "Stockout": "color: #ef4444; font-weight: 800; background-color: rgba(239, 68, 68, 0.08);"}
         return colors.get(val, "")
 
     st.dataframe(df_display.style.map(color_status, subset=["Health"]).format({"Unit Price (₹)": "₹{:.2f}", "Est. Order Cost (₹)": "₹{:,.2f}"}), use_container_width=True, hide_index=True)
@@ -575,9 +637,17 @@ with tab_drivers:
             promo_df["Promotion"] = promo_df["is_promoted"].map({0: "Regular Days", 1: "Promo / Holiday"})
             st.altair_chart(alt.Chart(promo_df).mark_bar(cornerRadius=6).encode(
                 x=alt.X("Promotion:N", title=""), y=alt.Y("avg_units:Q", title="Avg Units/Day"),
-                color=alt.Color("Promotion:N", scale=alt.Scale(range=["#475569", "#f59e0b"]), legend=None),
+                color=alt.Color("Promotion:N", scale=alt.Scale(range=["#64748b", "#f59e0b"]), legend=None),
                 tooltip=["Promotion:N", alt.Tooltip("avg_units:Q", format=".1f")]
             ).properties(height=240), use_container_width=True)
+
+            # Calculate and display lift %
+            if len(promo_df) == 2:
+                reg_v = promo_df[promo_df["is_promoted"] == 0]["avg_units"].values[0]
+                pro_v = promo_df[promo_df["is_promoted"] == 1]["avg_units"].values[0]
+                if reg_v > 0:
+                    uplift = ((pro_v - reg_v) / reg_v) * 100
+                    st.caption(f"📊 Promotion Impact: **{uplift:+.1f}% sales volume uplift** during promotional campaigns")
 
     with d2:
         st.markdown("**2. Day-of-Week Seasonality** *(Weekly shopping habits)*")
@@ -589,10 +659,10 @@ with tab_drivers:
 
             st.altair_chart(alt.Chart(dow_df).mark_bar(cornerRadius=6).encode(
                 x=alt.X("Day:N", sort=day_names, title=""), y=alt.Y("units_sold:Q", title="Avg Daily Units"),
-                color=alt.condition(alt.datum.Day == peak_day, alt.value("#38bdf8"), alt.value("#334155")),
+                color=alt.condition(alt.datum.Day == peak_day, alt.value("#0284c7" if not is_dark else "#38bdf8"), alt.value("#94a3b8" if not is_dark else "#334155")),
                 tooltip=["Day:N", alt.Tooltip("units_sold:Q", format=".1f")]
             ).properties(height=240), use_container_width=True)
-            st.caption(f"📊 Peak shopping day: **{peak_day}**")
+            st.caption(f"📊 Peak shopping day: **{peak_day}** — recommended day for warehouse staffing")
 
     d3, d4 = st.columns(2)
     with d3:
@@ -649,21 +719,21 @@ with tab_diagnostics:
     st.altair_chart(alt.Chart(df_metrics).mark_bar(cornerRadius=6).encode(
         x=alt.X("SKU:N", sort=alt.EncodingSortField(field="Accuracy", order="descending"), title="Product SKU"),
         y=alt.Y("Accuracy:Q", title="Accuracy %", scale=alt.Scale(domain=[max(0, acc_min - 5), 100])),
-        color=alt.condition(alt.datum.Accuracy >= 90, alt.value("#4ade80"), alt.value("#fbbf24")),
+        color=alt.condition(alt.datum.Accuracy >= 90, alt.value("#10b981"), alt.value("#f59e0b")),
         tooltip=["SKU:N", alt.Tooltip("Accuracy:Q", format=".1f", title="Accuracy %"), alt.Tooltip("WAPE %:Q", format=".2f")]
     ).properties(height=240), use_container_width=True)
 
     m1, m2 = st.columns([3, 2])
     with m1:
         def color_acc(val):
-            return "color: #4ade80; font-weight: 700;" if val >= 90 else "color: #fbbf24;"
+            return "color: #10b981; font-weight: 700;" if val >= 90 else "color: #f59e0b; font-weight: 600;"
         st.dataframe(df_metrics.style.map(color_acc, subset=["Accuracy"]), use_container_width=True, hide_index=True)
 
     with m2:
-        st.markdown("""
-        <div class="concept-card">
-            <div class="concept-title">🎯 Metric Interpretation</div>
-            <div class="concept-body">
+        st.markdown(f"""
+        <div class="concept-box">
+            <div style="font-weight: 700; color: {badge_color}; margin-bottom: 6px;">🎯 Metric Interpretation</div>
+            <div style="color: {text_muted}; font-size: 0.82rem; line-height: 1.5;">
                 <b>• MAE</b>: Average unit error per day.<br>
                 <b>• RMSE</b>: Penalizes large outlier errors more heavily.<br>
                 <b>• WAPE %</b>: Volume-weighted percentage error.<br>

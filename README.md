@@ -32,13 +32,14 @@ streamlit run app.py
 
 ## 🚀 Live Interactive Dashboard Highlights
 
-The Streamlit web application provides real-time visibility and what-if simulation capabilities:
+The Streamlit Control Tower (`app.py`) provides real-time supply chain visibility and interactive scenario planning:
 
-- 🏬 **Multi-Store Network & Regional Filtering**: Switch between Store Locations (`S001` - `S005`), Regions (`North`, `South`, `East`, `West`), Categories, and individual SKUs.
-- 💰 **INR (₹) Financial Tracking**: Real-time evaluation of Realized Revenue, Lost Revenue due to stockouts, and capital required for reorders.
-- 📈 **AI vs. Actual Demand Trends**: Interactive Altair line charts tracking daily demand velocity, 7-day rolling trends, and promotional lift.
-- ⚙️ **Interactive What-If Simulation Engine**: Adjust Cycle Service Level (90% to 99%) and Supplier Lead Time shocks (±7 days) on the fly to see instant recalculations of Safety Stock and Reorder Points.
-- 📥 **One-Click Procurement Export**: Color-coded reorder table (`Healthy`, `Reorder Needed`, `Critical`, `Stockout`) with one-click CSV download for purchase orders.
+- 🎨 **Dual-Theme Switcher**: Toggle seamlessly between **Dark Executive (Pro)** glassmorphism and **Light SaaS (Clean)** layouts.
+- 🏬 **Multi-Store & Regional Filtering**: Drill down by Store Locations (`S001`–`S005`), Regions (`North`, `South`, `East`, `West`), Categories, SKUs, and Evaluation Date Range.
+- 💰 **INR (₹) Financial Tracking & Paisa Toggle**: Real-time tracking of Realized Revenue, Stockout Lost Revenue, and Reorder Capital, with a one-click **Show Full Amount with Paisa** toggle (`₹4.07 Cr` $\leftrightarrow$ `₹40,748,434.43`).
+- 📈 **AI vs. Actual Demand Trends**: Interactive Altair line charts with area shading, daily vs. 7-day moving average toggle, and a stockout impact timeline.
+- ⚙️ **Interactive What-If Simulation Engine**: Adjust Target Cycle Service Level (`90%`–`99%`), Supplier Delay shocks (`-3` to `+7` days), and Order Cost multipliers (`0.5x`–`2.0x`) to dynamically recalculate Safety Stock, ROP, and EOQ.
+- 📥 **Actionable Procurement Matrix**: Filterable by stock health (`All SKUs`, `Needs Attention`, `Healthy Only`) with color-coded alerts and one-click CSV export.
 
 ---
 
@@ -86,18 +87,17 @@ Rather than static rule-of-thumb ordering, dynamic parameters are computed using
 ## 📂 Project Structure
 
 ```text
-├── app.py                      # Interactive Streamlit Web Dashboard
-├── retail_store_inventory.csv  # Primary multi-store dataset (73,100 rows)
+├── app.py                      # Interactive Streamlit Control Tower Dashboard
 ├── data/
-│   ├── raw/                    # Cleaned products and sales transactions
-│   └── processed/              # Model predictions and inventory parameters
+│   ├── raw/                    # retail_store_inventory.csv (73,100 rows), products.csv & sales_inventory.csv
+│   └── processed/              # Model predictions (test_predictions.csv) & inventory parameters
 ├── src/
-│   ├── features.py             # Time-series lags & rolling features
-│   ├── inventory.py            # Safety Stock, ROP, and EOQ math
-│   ├── train_and_optimize.py   # Model training & optimization pipeline
-│   └── generate_data.py        # Dataset preprocessing & ingestion
-├── sql/                        # Schema setup & analytical window queries
-├── power_bi/                   # DAX formulas & Power BI guide
+│   ├── generate_data.py        # Dataset ingestion & schema standardization
+│   ├── features.py             # Leak-free time-series lags & rolling features
+│   ├── inventory.py            # Safety Stock, ROP, and EOQ calculations
+│   └── train_and_optimize.py   # Model training & optimization pipeline
+├── sql/                        # Star schema DDL & analytical window queries
+├── power_bi/                   # DAX measures & Power BI dashboard guide
 └── requirements.txt            # Project dependencies
 ```
 
@@ -107,10 +107,10 @@ Rather than static rule-of-thumb ordering, dynamic parameters are computed using
 
 - **Frontend**: Streamlit, Altair Charts, Custom HTML/CSS
 - **Modeling & Machine Learning**: Scikit-Learn (`HistGradientBoostingRegressor`), Pandas, NumPy
-- **Database & Analytics**: SQL (PostgreSQL Window Functions)
+- **Database & Analytics**: SQL (Star Schema & Window Functions)
 - **Business Intelligence**: Power BI (DAX Measures & Dimensional Modeling)
 
 ---
 
 ### 📄 License
-This project is open-source and available under the [MIT License](LICENSE).
+This project is open-source under the **MIT License**.
